@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sport Life - Administrador</title>
+<style>
+  :root{ --bg-main:#0f172a; --bg-card:#1e293b; --accent-blue:#2563eb; --accent-cyan:#06b6d4; --text-light:#f8fafc; --text-muted:#94a3b8; --btn-green:#16a34a; --btn-red:#dc2626; --border:#334155; }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif;}
+  body{background:var(--bg-main);color:var(--text-light);padding-bottom:40px;}
+  header{background:#1e293b;display:flex;justify-content:space-between;align-items:center;padding:15px 40px;border-bottom:2px solid var(--accent-blue);position:sticky;top:0;z-index:100;}
+  header h2 span{color:var(--accent-cyan);}
+  header a{color:white;text-decoration:none;background:var(--accent-blue);padding:8px 14px;border-radius:8px;font-weight:600;}
+  .container{max-width:1200px;margin:0 auto;padding:20px;}
+  h1{margin:20px 0 5px;} h1 span{color:var(--accent-cyan);}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin:20px 0;}
+  .stat{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}
+  .stat b{font-size:28px;color:var(--accent-cyan);display:block;}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px;}
+  .card h2{margin-bottom:15px;}
+  input,select{width:100%;padding:10px;border-radius:8px;background:#0f172a;border:1px solid var(--border);color:white;margin-bottom:10px;outline:none;}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  button{cursor:pointer;border:none;border-radius:8px;padding:10px 16px;font-weight:600;color:white;}
+  .btn-green{background:var(--btn-green);} .btn-red{background:var(--btn-red);} .btn-blue{background:var(--accent-blue);} .btn-gray{background:#475569;}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;}
+  th,td{padding:12px;text-align:left;border-bottom:1px solid var(--border);}
+  th{color:var(--accent-cyan);background:#0f172a;}
+  img{width:50px;height:50px;object-fit:cover;border-radius:8px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h2>Sport<span>Life</span> | Panel Administrador</h2>
+  <a href="calzado.html">Ver Tienda</a>
+</header>
+
+<div class="container">
+  <h1>Bienvenido, <span>Administrador</span></h1>
+  <p style="color:var(--text-muted)">Aquí controlas productos, inventario y pedidos.</p>
+
+  <!-- ESTADÍSTICAS -->
+  <div class="stats">
+    <div class="stat"><b id="total-productos">0</b>Productos</div>
+    <div class="stat"><b id="total-pedidos">0</b>Pedidos</div>
+    <div class="stat"><b id="total-ventas">$0</b>Ventas Totales</div>
+    <div class="stat"><b id="total-stock">0</b>Stock Total</div>
+  </div>
+
+  <!-- AGREGAR PRODUCTO -->
+  <div class="card">
+    <h2>➕ Agregar / Editar Producto</h2>
+    <div class="row">
+      <input type="text" id="nombre" placeholder="Nombre: Ej. Nike Air">
+      <input type="number" id="precio" placeholder="Precio: Ej. 2999">
+      <input type="number" id="stock" placeholder="Stock: Ej. 10">
+    </div>
+    <input type="text" id="imagen" placeholder="Imagen: Ej. ../IMG/tenis1.avif (opcional)">
+    <button class="btn-green" onclick="agregarProducto()">Guardar Producto</button>
+    <button class="btn-gray" onclick="limpiarForm()">Limpiar</button>
+  </div>
+
+  <!-- LISTA DE PRODUCTOS -->
+  <div class="card">
+    <h2>📦 Inventario de Productos</h2>
+    <table>
+      <thead><tr><th>Imagen</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr></thead>
+      <tbody id="tabla-productos"></tbody>
+    </table>
+  </div>
+
+  <!-- PEDIDOS -->
+  <div class="card">
+    <h2>📋 Pedidos / Compras de Clientes</h2>
+    <p style="color:var(--text-muted);font-size:13px;">Estos son los que se guardan desde tu página de calzado.</p>
+    <table>
+      <thead><tr><th>Producto</th><th>Talla</th><th>Cantidad</th><th>Total</th><th>Acción</th></tr></thead>
+      <tbody id="tabla-pedidos"></tbody>
+    </table>
+    <br>
+    <button class="btn-red" onclick="borrarPedidos()">Borrar todos los pedidos</button>
+  </div>
+</div>
+
+<script>
+let productos = JSON.parse(localStorage.getItem('sportlife_productos')) || [
+  {nombre:'Adidas', precio:2999, stock:10, imagen:'../IMG/tenis1.avif'},
+  {nombre:'Puma', precio:3599, stock:8, imagen:'../IMG/tenis2.avif'},
+  {nombre:'Nike', precio:5999, stock:5, imagen:'../IMG/tenis6.webp'},
+];
+let editando = -1;
+
+function guardar(){ localStorage.setItem('sportlife_productos', JSON.stringify(productos)); }
+function render(){
+  const tp = document.getElementById('tabla-productos');
+  tp.innerHTML = '';
+  let stockTotal = 0;
+  productos.forEach((p,i)=>{
+    stockTotal += p.stock;
+    tp.innerHTML += `<tr>
+      <td><img src="${p.imagen || 'https://via.placeholder.com/50'}"></td>
+      <td><b>${p.nombre}</b></td>
+      <td>$${p.precio.toLocaleString()}</td>
+      <td><input type="number" value="${p.stock}" style="width:70px;margin:0;" onchange="cambiarStock(${i}, this.value)"></td>
+      <td>
+        <button class="btn-blue" onclick="editarProducto(${i})">Editar</button>
+        <button class="btn-red" onclick="eliminarProducto(${i})">Eliminar</button>
+      </td>
+    </tr>`;
+  });
+
+  // PEDIDOS desde tu tienda
+  let pedidos = JSON.parse(localStorage.getItem('sportlife_registro')) || [];
+  const tpe = document.getElementById('tabla-pedidos');
+  tpe.innerHTML = pedidos.length===0 ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No hay pedidos todavía</td></tr>' : '';
+  let ventas = 0;
+  pedidos.forEach((p,i)=>{
+    ventas += p.total;
+    tpe.innerHTML += `<tr><td>${p.producto}</td><td>${p.talla}</td><td>${p.cantidad}</td><td>$${p.total.toLocaleString()}</td><td><button class="btn-red" onclick="eliminarPedido(${i})">Eliminar</button></td></tr>`;
+  });
+
+  document.getElementById('total-productos').innerText = productos.length;
+  document.getElementById('total-pedidos').innerText = pedidos.length;
+  document.getElementById('total-ventas').innerText = '$' + ventas.toLocaleString();
+  document.getElementById('total-stock').innerText = stockTotal;
+}
+
+function agregarProducto(){
+  const nombre = document.getElementById('nombre').value.trim();
+  const precio = parseInt(document.getElementById('precio').value);
+  const stock = parseInt(document.getElementById('stock').value);
+  const imagen = document.getElementById('imagen').value.trim();
+  if(!nombre || !precio || isNaN(stock)){ alert('Llena nombre, precio y stock'); return; }
+  if(editando >= 0){ productos[editando] = {nombre, precio, stock, imagen}; editando = -1; alert('Producto actualizado'); }
+  else { productos.push({nombre, precio, stock, imagen}); alert('Producto agregado'); }
+  guardar(); limpiarForm(); render();
+}
+function editarProducto(i){
+  const p = productos[i];
+  document.getElementById('nombre').value = p.nombre;
+  document.getElementById('precio').value = p.precio;
+  document.getElementById('stock').value = p.stock;
+  document.getElementById('imagen').value = p.imagen;
+  editando = i;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function eliminarProducto(i){ if(confirm('¿Eliminar este producto?')){ productos.splice(i,1); guardar(); render(); } }
+function cambiarStock(i, val){ productos[i].stock = parseInt(val)||0; guardar(); render(); }
+function limpiarForm(){ document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('stock').value=''; document.getElementById('imagen').value=''; editando=-1; }
+function eliminarPedido(i){ let pedidos = JSON.parse(localStorage.getItem('sportlife_registro'))||[]; pedidos.splice(i,1); localStorage.setItem('sportlife_registro', JSON.stringify(pedidos)); render(); }
+function borrarPedidos(){ if(confirm('¿Borrar todos los pedidos?')){ localStorage.removeItem('sportlife_registro'); render(); } }
+
+render();
+</script>
+</body>
+</html>
