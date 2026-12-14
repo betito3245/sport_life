@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Mi Tienda Online</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{display:flex;background:#f4f5f7;min-height:100vh}
+  /* MENU */
+  .sidebar{width:230px;background:#1e1e2e;color:#fff;padding:20px;position:fixed;height:100vh}
+  .sidebar h2{margin-bottom:25px;font-size:22px}
+  .sidebar h2 span{color:#ff6b9d}
+  .sidebar a{display:block;color:#ddd;text-decoration:none;padding:12px;border-radius:8px;margin-bottom:5px}
+  .sidebar a:hover,.sidebar a.active{background:#ff6b9d;color:#fff}
+  /* CONTENIDO */
+  .main{margin-left:230px;flex:1;padding:25px;width:calc(100% - 230px)}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .header h1{font-size:24px}
+  .btn{background:#ff6b9d;color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:bold}
+  .btn:hover{background:#e05585}
+  /* TARJETAS */
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+  .card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .card small{color:#888}
+  .card b{font-size:26px;display:block;margin-top:5px}
+  .card.calzado b{color:#7c3aed}
+  .card.accesorios b{color:#f59e0b}
+  .card.natacion b{color:#06b6d4}
+  .card.ballet b{color:#ec4899}
+  /* FILTROS */
+  .filters{background:#fff;padding:15px;border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .filters input,.filters select{padding:10px;border:1px solid #ddd;border-radius:8px;flex:1;min-width:150px}
+  /* TABLA */
+  .table-box{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  table{width:100%;border-collapse:collapse}
+  th{background:#f8f8f8;text-align:left;padding:13px}
+  td{padding:13px;border-top:1px solid #eee}
+  .badge{padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold;color:#fff}
+  .Calzado{background:#7c3aed}.Accesorios{background:#f59e0b}.Natación{background:#06b6d4}.Ballet{background:#ec4899}
+  .del{background:#fee2e2;color:#dc2626;border:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+  /* FORM */
+  .form-box{background:#fff;padding:20px;border-radius:12px;margin-top:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .form-box h3{margin-bottom:15px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+  .form-grid input,.form-grid select{padding:10px;border:1px solid #ddd;border-radius:8px;width:100%}
+  @media(max-width:800px){.sidebar{display:none}.main{margin-left:0;width:100%}.cards{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <h2>MI TIENDA <span>Admin</span></h2>
+  <a href="#" class="active">📊 Dashboard</a>
+  <a href="#">👟 Calzado</a>
+  <a href="#">👜 Accesorios</a>
+  <a href="#">🏊 Natación</a>
+  <a href="#">🩰 Ballet</a>
+  <a href="#">📦 Pedidos</a>
+  <a href="#">👥 Clientes</a>
+  <a href="#">⚙️ Configuración</a>
+</div>
+
+<div class="main">
+  <div class="header">
+    <h1>Panel de Administrador</h1>
+    <button class="btn" onclick="document.getElementById('form').scrollIntoView({behavior:'smooth'})">+ Nuevo Producto</button>
+  </div>
+
+  <div class="cards">
+    <div class="card calzado"><small>👟 Calzado</small><b id="cCalzado">0 productos</b></div>
+    <div class="card accesorios"><small>👜 Accesorios</small><b id="cAccesorios">0 productos</b></div>
+    <div class="card natacion"><small>🏊 Natación</small><b id="cNatacion">0 productos</b></div>
+    <div class="card ballet"><small>🩰 Ballet</small><b id="cBallet">0 productos</b></div>
+  </div>
+
+  <div class="filters">
+    <input type="text" id="buscar" placeholder="🔍 Buscar producto..." oninput="filtrar()">
+    <select id="filtroCat" onchange="filtrar()">
+      <option value="Todas">Todas las categorías</option>
+      <option value="Calzado">Calzado</option>
+      <option value="Accesorios">Accesorios</option>
+      <option value="Natación">Natación</option>
+      <option value="Ballet">Ballet</option>
+    </select>
+    <select id="filtroStock" onchange="filtrar()">
+      <option value="Todos">Todo el stock</option>
+      <option value="Disponible">Disponible</option>
+      <option value="Agotado">Agotado</option>
+    </select>
+  </div>
+
+  <div class="table-box">
+    <table>
+      <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acción</th></tr></thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </div>
+
+  <div class="form-box" id="form">
+    <h3>➕ Agregar Nuevo Producto</h3>
+    <div class="form-grid">
+      <input type="text" id="nombre" placeholder="Nombre del producto Ej: Zapatillas Ballet">
+      <select id="categoria">
+        <option>Calzado</option>
+        <option>Accesorios</option>
+        <option>Natación</option>
+        <option>Ballet</option>
+      </select>
+      <input type="number" id="precio" placeholder="Precio Ej: 450">
+      <input type="number" id="stock" placeholder="Stock Ej: 20">
+    </div>
+    <br>
+    <button class="btn" onclick="agregar()">Guardar Producto</button>
+  </div>
+</div>
+
+<script>
+let productos = [
+  {nombre:"Tenis Deportivos Rosa", categoria:"Calzado", precio:650, stock:15},
+  {nombre:"Zapatillas de Ballet", categoria:"Ballet", precio:480, stock:12},
+  {nombre:"Gorro de Natación", categoria:"Natación", precio:180, stock:30},
+  {nombre:"Mochila Deportiva", categoria:"Accesorios", precio:320, stock:8},
+  {nombre:"Traje de Baño Niña", categoria:"Natación", precio:390, stock:0},
+  {nombre:"Tutú de Ballet", categoria:"Ballet", precio:550, stock:10},
+  {nombre:"Calcetas Antiderrapantes", categoria:"Accesorios", precio:95, stock:50},
+  {nombre:"Sandalias de Playa", categoria:"Calzado", precio:280, stock:22},
+];
+
+function mostrar(lista){
+  let html = "";
+  lista.forEach((p, i) => {
+    let estado = p.stock > 0 ? "Disponible" : "Agotado";
+    html += `<tr>
+      <td><b>${p.nombre}</b></td>
+      <td><span class="badge ${p.categoria}">${p.categoria}</span></td>
+      <td>$${p.precio} MXN</td>
+      <td>${p.stock}</td>
+      <td>${estado}</td>
+      <td><button class="del" onclick="eliminar(${productos.indexOf(p)})">Eliminar</button></td>
+    </tr>`;
+  });
+  document.getElementById("tabla").innerHTML = html || "<tr><td colspan='6' style='text-align:center'>No hay productos</td></tr>";
+  // Contadores
+  document.getElementById("cCalzado").innerText = productos.filter(p=>p.categoria=="Calzado").length + " productos";
+  document.getElementById("cAccesorios").innerText = productos.filter(p=>p.categoria=="Accesorios").length + " productos";
+  document.getElementById("cNatacion").innerText = productos.filter(p=>p.categoria=="Natación").length + " productos";
+  document.getElementById("cBallet").innerText = productos.filter(p=>p.categoria=="Ballet").length + " productos";
+}
+function filtrar(){
+  let texto = document.getElementById("buscar").value.toLowerCase();
+  let cat = document.getElementById("filtroCat").value;
+  let st = document.getElementById("filtroStock").value;
+  let filtrados = productos.filter(p => {
+    let okTexto = p.nombre.toLowerCase().includes(texto);
+    let okCat = cat=="Todas" || p.categoria==cat;
+    let okStock = st=="Todos" || (st=="Disponible" ? p.stock>0 : p.stock==0);
+    return okTexto && okCat && okStock;
+  });
+  mostrar(filtrados);
+}
+function agregar(){
+  let n = document.getElementById("nombre").value;
+  let c = document.getElementById("categoria").value;
+  let pr = document.getElementById("precio").value;
+  let s = document.getElementById("stock").value;
+  if(!n || !pr || !s){ alert("Llena todos los campos"); return; }
+  productos.push({nombre:n, categoria:c, precio:pr, stock:parseInt(s)});
+  document.getElementById("nombre").value=""; document.getElementById("precio").value=""; document.getElementById("stock").value="";
+  filtrar(); alert("Producto agregado ✅");
+}
+function eliminar(i){ if(confirm("¿Eliminar este producto?")){ productos.splice(i,1); filtrar(); } }
+mostrar(productos);
+</script>
+</body>
+</html>
